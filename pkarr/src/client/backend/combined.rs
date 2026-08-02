@@ -14,76 +14,30 @@ pub(in crate::client) struct CombinedBackend {
 }
 
 impl CombinedBackend {
-    pub(super) fn new(relay: RelayBackend, dht: DhtBackend) -> Self {
-        Self { relay, dht }
-    }
+    pub(super) fn new(relay: RelayBackend, dht: DhtBackend) -> Self { panic!("STUB: not implemented") }
 
     pub(super) async fn publish(
         &self,
         signed_packet: &SignedPacket,
-    ) -> Result<StoredNodeCount, PublishError> {
-        let relay_publish = self.relay.publish(signed_packet);
-        let dht_publish = self.dht.publish(signed_packet);
-        let (relay_result, dht_result) = tokio::join!(relay_publish, dht_publish);
-
-        let mut accumulator = PublishResultAccumulator::default();
-        accumulator.record_result(relay_result);
-        accumulator.record_result(dht_result);
-        accumulator.into_result()
-    }
+    ) -> Result<StoredNodeCount, PublishError> { panic!("STUB: not implemented") }
 
     pub(super) async fn resolve(
         &self,
         public_key: &PublicKey,
         policy: BackendResolvePolicy<'_>,
-    ) -> Result<SignedPacket, ResolveError> {
-        let first_resolve = self.relay.resolve(public_key, policy);
-        let second_resolve = self.dht.resolve(public_key, policy);
-
-        match policy {
-            BackendResolvePolicy::CacheOnly => first_resolve.await,
-            BackendResolvePolicy::CacheFirst(context) => {
-                tokio::pin!(first_resolve);
-                tokio::pin!(second_resolve);
-                tokio::select!(
-                    result = &mut first_resolve => {
-                        first_acceptable_or_wait_second(result, second_resolve, context).await
-                    }
-                    result = &mut second_resolve => {
-                        first_acceptable_or_wait_second(result, first_resolve, context).await
-                    }
-                )
-            }
-            BackendResolvePolicy::NetworkOnly => {
-                let (first_result, second_result) = tokio::join!(first_resolve, second_resolve);
-                merge_resolve_results(first_result, second_result)
-            }
-        }
-    }
+    ) -> Result<SignedPacket, ResolveError> { panic!("STUB: not implemented") }
 }
 
 async fn first_acceptable_or_wait_second(
     first: Result<SignedPacket, ResolveError>,
     second: impl std::future::Future<Output = Result<SignedPacket, ResolveError>>,
     context: CacheContext<'_>,
-) -> Result<SignedPacket, ResolveError> {
-    let mut accumulator = ResolveResultAccumulator::new(Some(context));
-    if accumulator.record_result(first) {
-        return accumulator.into_result();
-    }
-    accumulator.record_result(second.await);
-    accumulator.into_result()
-}
+) -> Result<SignedPacket, ResolveError> { panic!("STUB: not implemented") }
 
 fn merge_resolve_results(
     first_result: Result<SignedPacket, ResolveError>,
     second_result: Result<SignedPacket, ResolveError>,
-) -> Result<SignedPacket, ResolveError> {
-    let mut accumulator = ResolveResultAccumulator::default();
-    accumulator.record_result(first_result);
-    accumulator.record_result(second_result);
-    accumulator.into_result()
-}
+) -> Result<SignedPacket, ResolveError> { panic!("STUB: not implemented") }
 
 #[cfg(test)]
 mod tests {

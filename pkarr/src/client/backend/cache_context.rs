@@ -4,7 +4,6 @@ use crate::SignedPacket;
 
 const HTTP_DATE_SECOND_MICROS: u64 = 1_000_000;
 
-/// Cached packet floor and local TTL bounds used during cache-first resolution.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::client) struct CacheContext<'a> {
     cached: Option<&'a SignedPacket>,
@@ -13,7 +12,7 @@ pub(in crate::client) struct CacheContext<'a> {
 }
 
 impl<'a> CacheContext<'a> {
-    /// Creates cache-first state from the cached packet and client TTL limits.
+    
     pub(in crate::client) const fn new(
         cached: Option<&'a SignedPacket>,
         minimum_ttl: u32,
@@ -26,54 +25,16 @@ impl<'a> CacheContext<'a> {
         }
     }
 
-    /// Returns whether `packet` is ordered below the cached packet floor.
-    pub(super) fn packet_is_below_floor(self, packet: &SignedPacket) -> bool {
-        self.cached
-            .is_some_and(|cached| cached.more_recent_than(packet))
-    }
+    pub(super) fn packet_is_below_floor(self, packet: &SignedPacket) -> bool { panic!("STUB: not implemented") }
 
-    /// Returns whether the cached packet covers an invalid mutable-item sequence.
-    pub(super) fn invalid_seq_is_covered(self, seq: i64) -> bool {
-        seq >= 0
-            && self
-                .cached
-                .is_some_and(|cached| cached.timestamp().as_u64() >= seq as u64)
-    }
+    pub(super) fn invalid_seq_is_covered(self, seq: i64) -> bool { panic!("STUB: not implemented") }
 
-    /// Returns a DHT request bound just below the cached packet so equal-sequence
-    /// values remain eligible for packet-value tie-breaking.
-    ///
-    /// Returns [`None`] when there is no cached packet or its timestamp cannot
-    /// be lowered.
     #[cfg(dht)]
-    pub(super) fn dht_request_lower_bound(self) -> Option<Timestamp> {
-        self.cached?
-            .timestamp()
-            .as_u64()
-            .checked_sub(1)
-            .map(Timestamp::from)
-    }
+    pub(super) fn dht_request_lower_bound(self) -> Option<Timestamp> { panic!("STUB: not implemented") }
 
-    /// Returns a relay request bound in the HTTP second before the cached packet.
-    ///
-    /// HTTP dates have one-second precision, so subtracting only one microsecond
-    /// could serialize to the same `If-Modified-Since` value as the cached packet.
-    pub(super) fn relay_request_lower_bound(self) -> Option<Timestamp> {
-        self.cached?
-            .timestamp()
-            .as_u64()
-            .checked_sub(HTTP_DATE_SECOND_MICROS)
-            .map(Timestamp::from)
-    }
+    pub(super) fn relay_request_lower_bound(self) -> Option<Timestamp> { panic!("STUB: not implemented") }
 
-    /// Returns whether `packet` is fresh enough to return from cache-first
-    /// resolution.
-    ///
-    /// A maximum TTL of zero permits network results while local cache hits are
-    /// bypassed by the client.
-    pub(in crate::client) fn accepts_network_packet(self, packet: &SignedPacket) -> bool {
-        self.maximum_ttl == 0 || !packet.is_expired(self.minimum_ttl, self.maximum_ttl)
-    }
+    pub(in crate::client) fn accepts_network_packet(self, packet: &SignedPacket) -> bool { panic!("STUB: not implemented") }
 }
 
 #[cfg(test)]

@@ -1,4 +1,3 @@
-//! Mainline DHT integration.
 
 mod client;
 mod error;

@@ -1,4 +1,3 @@
-//! Utility structs for Ed25519 keys.
 
 use ed25519_dalek::{
     SecretKey, Signature, SignatureError, Signer, SigningKey, Verifier, VerifyingKey,
@@ -12,350 +11,150 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, PartialEq, Eq)]
-/// Ed25519 keypair to sign dns [Packet](crate::SignedPacket)s.
+
 pub struct Keypair(pub(crate) SigningKey);
 
 impl Keypair {
-    /// Generates a new random `Keypair` using the operating system's CSPRNG.
-    pub fn random() -> Keypair {
-        let mut bytes = [0u8; 32];
+    
+    pub fn random() -> Keypair { panic!("STUB: not implemented") }
 
-        getrandom::fill(&mut bytes).expect("getrandom failed");
+    pub fn from_secret_key(secret_key: &SecretKey) -> Keypair { panic!("STUB: not implemented") }
 
-        let signing_key: SigningKey = SigningKey::from_bytes(&bytes);
+    pub fn sign(&self, message: &[u8]) -> Signature { panic!("STUB: not implemented") }
 
-        Keypair(signing_key)
-    }
+    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SignatureError> { panic!("STUB: not implemented") }
 
-    /// Creates a `Keypair` from a given `SecretKey`.
-    pub fn from_secret_key(secret_key: &SecretKey) -> Keypair {
-        Keypair(SigningKey::from_bytes(secret_key))
-    }
+    pub fn secret_key(&self) -> SecretKey { panic!("STUB: not implemented") }
 
-    /// Signs a message with the private key of this `Keypair`.
-    pub fn sign(&self, message: &[u8]) -> Signature {
-        self.0.sign(message)
-    }
+    pub fn public_key(&self) -> PublicKey { panic!("STUB: not implemented") }
 
-    /// Verifies a message against a given signature using this `Keypair`.
-    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SignatureError> {
-        self.0.verify(message, signature)
-    }
+    pub fn to_z32(&self) -> String { panic!("STUB: not implemented") }
 
-    /// Returns the secret part of this `Keypair`.
-    pub fn secret_key(&self) -> SecretKey {
-        self.0.to_bytes()
-    }
-
-    /// Returns the [PublicKey] of this `Keypair`.
-    pub fn public_key(&self) -> PublicKey {
-        PublicKey(self.0.verifying_key())
-    }
-
-    /// Converts the public key of this `Keypair` to a z-base32 encoded string.
-    pub fn to_z32(&self) -> String {
-        self.public_key().to_string()
-    }
-
-    /// Converts the public key of this `Keypair` to a URI string.
-    pub fn to_uri_string(&self) -> String {
-        self.public_key().to_uri_string()
-    }
+    pub fn to_uri_string(&self) -> String { panic!("STUB: not implemented") }
 }
 
-// Filesystem-related operations, which are not available for WASM
 #[cfg(not(wasm_browser))]
 impl Keypair {
-    /// Reads the `SecretKey` from a hex file and derives the `Keypair` from it.
+    
     pub fn from_secret_key_file(
         secret_file_path: &std::path::Path,
-    ) -> Result<Keypair, std::io::Error> {
-        let hex_string = std::fs::read_to_string(secret_file_path)?;
-        let hex_string = hex_string.trim();
+    ) -> Result<Keypair, std::io::Error> { panic!("STUB: not implemented") }
 
-        let invalid_data_err = |e: &str| std::io::Error::new(std::io::ErrorKind::InvalidData, e);
-
-        if hex_string.len() % 2 != 0 {
-            return Err(invalid_data_err("Invalid hex string length"));
-        }
-
-        let mut secret_key_bytes_vec = vec![];
-        for i in (0..hex_string.len()).step_by(2) {
-            let byte_str = &hex_string[i..i + 2];
-            let byte = u8::from_str_radix(byte_str, 16)
-                .map_err(|_| invalid_data_err("Invalid hex string"))?;
-            secret_key_bytes_vec.push(byte);
-        }
-
-        let secret_key_bytes: [u8; 32] = secret_key_bytes_vec
-            .try_into()
-            .map_err(|_| invalid_data_err("Invalid secret key length"))?;
-
-        Ok(Keypair::from_secret_key(&secret_key_bytes))
-    }
-
-    /// Writes the secret of the keypair to a file, as a hex encoded string.
-    /// If the file already exists, it will be overwritten.
-    /// In unix like operating systems, the file permission `600` is set.
     pub fn write_secret_key_file(
         &self,
         secret_file_path: &std::path::Path,
-    ) -> Result<(), std::io::Error> {
-        let secret = self.secret_key();
-        let hex_string: String = secret.iter().map(|b| format!("{b:02x}")).collect();
-        std::fs::write(secret_file_path, hex_string)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-
-            std::fs::set_permissions(secret_file_path, std::fs::Permissions::from_mode(0o600))?;
-        }
-        Ok(())
-    }
+    ) -> Result<(), std::io::Error> { panic!("STUB: not implemented") }
 }
 
-/// Ed25519 public key to verify a signature over dns [Packet](crate::SignedPacket)s.
-///
-/// It can formatted to and parsed from a z-base32 string.
 #[derive(Clone, Eq, PartialEq, Hash)]
 pub struct PublicKey(pub(crate) VerifyingKey);
 
 impl PublicKey {
-    /// Format the public key as z-base32 string.
-    pub fn to_z32(&self) -> String {
-        self.to_string()
-    }
+    
+    pub fn to_z32(&self) -> String { panic!("STUB: not implemented") }
 
-    /// Format the public key as `pk:` URI string.
-    pub fn to_uri_string(&self) -> String {
-        format!("pk:{self}")
-    }
+    pub fn to_uri_string(&self) -> String { panic!("STUB: not implemented") }
 
-    /// Verify a signature over a message.
-    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SignatureError> {
-        self.0.verify(message, signature)
-    }
+    pub fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), SignatureError> { panic!("STUB: not implemented") }
 
-    /// Return a reference to the underlying [VerifyingKey]
-    pub fn verifying_key(&self) -> &VerifyingKey {
-        &self.0
-    }
+    pub fn verifying_key(&self) -> &VerifyingKey { panic!("STUB: not implemented") }
 
-    /// Return a the underlying [u8; 32] bytes.
-    pub fn to_bytes(&self) -> [u8; 32] {
-        self.0.to_bytes()
-    }
+    pub fn to_bytes(&self) -> [u8; 32] { panic!("STUB: not implemented") }
 
-    /// Return a reference to the underlying [u8; 32] bytes.
-    pub fn as_bytes(&self) -> &[u8; 32] {
-        self.0.as_bytes()
-    }
+    pub fn as_bytes(&self) -> &[u8; 32] { panic!("STUB: not implemented") }
 }
 
 impl AsRef<Keypair> for Keypair {
-    fn as_ref(&self) -> &Keypair {
-        self
-    }
+    fn as_ref(&self) -> &Keypair { panic!("STUB: not implemented") }
 }
 
 impl AsRef<PublicKey> for PublicKey {
-    fn as_ref(&self) -> &PublicKey {
-        self
-    }
+    fn as_ref(&self) -> &PublicKey { panic!("STUB: not implemented") }
 }
 
 impl TryFrom<&[u8]> for PublicKey {
     type Error = PublicKeyError;
 
-    fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> {
-        let bytes_32: &[u8; 32] = bytes
-            .try_into()
-            .map_err(|_| PublicKeyError::InvalidPublicKeyLength(bytes.len()))?;
-
-        Ok(Self(
-            VerifyingKey::from_bytes(bytes_32)
-                .map_err(|_| PublicKeyError::InvalidEd25519PublicKey)?,
-        ))
-    }
+    fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> { panic!("STUB: not implemented") }
 }
 
 impl TryFrom<&[u8; 32]> for PublicKey {
     type Error = PublicKeyError;
 
-    fn try_from(public: &[u8; 32]) -> Result<Self, Self::Error> {
-        Ok(Self(
-            VerifyingKey::from_bytes(public)
-                .map_err(|_| PublicKeyError::InvalidEd25519PublicKey)?,
-        ))
-    }
+    fn try_from(public: &[u8; 32]) -> Result<Self, Self::Error> { panic!("STUB: not implemented") }
 }
 
 impl From<VerifyingKey> for PublicKey {
-    fn from(verifying_key: VerifyingKey) -> Self {
-        Self(verifying_key)
-    }
+    fn from(verifying_key: VerifyingKey) -> Self { panic!("STUB: not implemented") }
 }
 
 impl FromStr for PublicKey {
     type Err = PublicKeyError;
 
-    /// Convert the TLD in a `&str` to a [PublicKey].
-    ///
-    /// # Examples
-    ///
-    /// - `o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `pk:o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `http://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    /// - `https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy/foo/bar`
-    /// - `https://foo.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.`
-    /// - `https://foo.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.#hash`
-    /// - `https://foo@bar.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.?q=v`
-    /// - `https://foo@bar.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.:8888?q=v`
-    /// - `https://yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no.o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy`
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut s = s;
-
-        if s.len() > 52 {
-            // Remove scheme
-            s = s.split_once(':').map(|tuple| tuple.1).unwrap_or(s);
-
-            if s.len() > 52 {
-                // Remove `//
-                s = s.strip_prefix("//").unwrap_or(s);
-
-                if s.len() > 52 {
-                    // Remove username
-                    s = s.split_once('@').map(|tuple| tuple.1).unwrap_or(s);
-
-                    if s.len() > 52 {
-                        // Remove port
-                        s = s.split_once(':').map(|tuple| tuple.0).unwrap_or(s);
-
-                        if s.len() > 52 {
-                            // Remove trailing path
-                            s = s.split_once('/').map(|tuple| tuple.0).unwrap_or(s);
-
-                            if s.len() > 52 {
-                                // Remove query
-                                s = s.split_once('?').map(|tuple| tuple.0).unwrap_or(s);
-
-                                if s.len() > 52 {
-                                    // Remove hash
-                                    s = s.split_once('#').map(|tuple| tuple.0).unwrap_or(s);
-
-                                    if s.len() > 52 {
-                                        if s.ends_with('.') {
-                                            // Remove trailing dot
-                                            s = s.trim_matches('.');
-                                        }
-
-                                        s = s.rsplit_once('.').map(|tuple| tuple.1).unwrap_or(s);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        let bytes = if let Some(v) = base32::decode(base32::Alphabet::Z, s) {
-            Ok(v)
-        } else {
-            Err(PublicKeyError::InvalidPublicKeyEncoding)
-        }?;
-
-        bytes.as_slice().try_into()
-    }
+    fn from_str(s: &str) -> Result<Self, Self::Err> { panic!("STUB: not implemented") }
 }
 
 impl TryFrom<&str> for PublicKey {
     type Error = PublicKeyError;
 
-    fn try_from(s: &str) -> Result<PublicKey, PublicKeyError> {
-        PublicKey::from_str(s)
-    }
+    fn try_from(s: &str) -> Result<PublicKey, PublicKeyError> { panic!("STUB: not implemented") }
 }
 
 impl TryFrom<String> for PublicKey {
     type Error = PublicKeyError;
 
-    fn try_from(s: String) -> Result<PublicKey, PublicKeyError> {
-        s.as_str().try_into()
-    }
+    fn try_from(s: String) -> Result<PublicKey, PublicKeyError> { panic!("STUB: not implemented") }
 }
 
 impl TryFrom<&String> for PublicKey {
     type Error = PublicKeyError;
 
-    fn try_from(s: &String) -> Result<PublicKey, PublicKeyError> {
-        s.as_str().try_into()
-    }
+    fn try_from(s: &String) -> Result<PublicKey, PublicKeyError> { panic!("STUB: not implemented") }
 }
 
 impl Display for PublicKey {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{}",
-            base32::encode(base32::Alphabet::Z, self.0.as_bytes())
-        )
-    }
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result { panic!("STUB: not implemented") }
 }
 
 impl Display for Keypair {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.public_key())
-    }
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result { panic!("STUB: not implemented") }
 }
 
 impl Debug for Keypair {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Keypair({})", self.public_key())
-    }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { panic!("STUB: not implemented") }
 }
 
 impl Debug for PublicKey {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "PublicKey({self})")
-    }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { panic!("STUB: not implemented") }
 }
 
 impl Serialize for PublicKey {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
-    {
-        let bytes = self.to_bytes();
-        bytes.serialize(serializer)
-    }
+    { panic!("STUB: not implemented") }
 }
 
 impl<'de> Deserialize<'de> for PublicKey {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
-    {
-        let bytes: [u8; 32] = Deserialize::deserialize(deserializer)?;
-
-        (&bytes).try_into().map_err(serde::de::Error::custom)
-    }
+    { panic!("STUB: not implemented") }
 }
 
 #[derive(thiserror::Error, Debug, PartialEq, Eq)]
-/// Errors while trying to create a [PublicKey]
+
 pub enum PublicKeyError {
     #[error("Invalid PublicKey length, expected 32 bytes but got: {0}")]
-    /// Invalid PublicKey length.
+    
     InvalidPublicKeyLength(usize),
 
     #[error("Invalid Ed25519 publickey; Cannot decompress Edwards point")]
-    /// Cannot decompress Edwards point
+    
     InvalidEd25519PublicKey,
 
     #[error("Invalid PublicKey encoding")]
-    /// Invalid PublicKey encoding
+    
     InvalidPublicKeyEncoding,
 }
 
@@ -555,8 +354,7 @@ mod tests {
 
     #[test]
     fn from_uri_multiple_pkarr() {
-        // Should only catch the TLD.
-
+        
         let str = "https://o4dksfbqk85ogzdb5osziw6befigbuxmuxkuxq8434q89uj56uyy.yg4gxe7z1r7mr6orids9fh95y7gxhdsxjqi6nngsxxtakqaxr5no";
         let expected = [
             1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254, 14,
@@ -578,9 +376,9 @@ mod tests {
         assert_eq!(
             der.as_bytes(),
             [
-                // Algorithm and other stuff.
-                48, 42, 48, 5, 6, 3, 43, 101, 112, 3, 33, 0, //
-                // Key
+                
+                48, 42, 48, 5, 6, 3, 43, 101, 112, 3, 33, 0, 
+                
                 1, 180, 103, 163, 183, 145, 58, 178, 122, 4, 168, 237, 242, 243, 251, 7, 76, 254,
                 14, 207, 75, 171, 225, 8, 214, 123, 227, 133, 59, 15, 38, 197,
             ]
@@ -649,7 +447,6 @@ mod tests {
 
             write(&temp_file_path, "invalidhex").unwrap();
 
-            // Try to read file with invalid hex data
             let read_keypair_result = Keypair::from_secret_key_file(&temp_file_path);
             assert!(read_keypair_result.is_err());
         }
@@ -660,7 +457,6 @@ mod tests {
 
             write(&temp_file_path, "abcd").unwrap();
 
-            // Try to read file with valid hex, but invalid length
             let read_keypair_result = Keypair::from_secret_key_file(&temp_file_path);
             assert!(read_keypair_result.is_err());
         }

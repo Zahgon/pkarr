@@ -1,4 +1,3 @@
-//! implementation of [Endpoints](https://github.com/pubky/pkarr/blob/main/design/endpoints.md) spec.
 
 mod endpoint;
 
@@ -10,7 +9,7 @@ use genawaiter::sync::Gen;
 use crate::{PublicKey, ResolvePolicy};
 
 impl crate::Client {
-    /// Returns an async stream of [HTTPS][crate::dns::rdata::RData::HTTPS] [Endpoint]s
+    
     pub fn resolve_https_endpoints<'a>(
         &'a self,
         qname: &'a str,
@@ -18,7 +17,6 @@ impl crate::Client {
         self.resolve_endpoints(qname, true)
     }
 
-    /// Returns an async stream of [SVCB][crate::dns::rdata::RData::SVCB] [Endpoint]s
     pub fn resolve_svcb_endpoints<'a>(
         &'a self,
         qname: &'a str,
@@ -26,44 +24,16 @@ impl crate::Client {
         self.resolve_endpoints(qname, false)
     }
 
-    /// Helper method that returns the first [HTTPS][crate::dns::rdata::RData::HTTPS] [Endpoint] in the Async stream from [Self::resolve_https_endpoints]
     pub async fn resolve_https_endpoint(
         &self,
         qname: &str,
-    ) -> Result<Endpoint, CouldNotResolveEndpoint> {
-        let stream = self.resolve_https_endpoints(qname);
+    ) -> Result<Endpoint, CouldNotResolveEndpoint> { panic!("STUB: not implemented") }
 
-        pin!(stream);
-
-        match stream.next().await {
-            Some(endpoint) => Ok(endpoint),
-            None => {
-                #[cfg(not(target_arch = "wasm32"))]
-                tracing::trace!(?qname, "failed to resolve endpoint");
-                #[cfg(target_arch = "wasm32")]
-                log::trace!("failed to resolve endpoint {qname}");
-
-                Err(CouldNotResolveEndpoint)
-            }
-        }
-    }
-
-    /// Helper method that returns the first [SVCB][crate::dns::rdata::RData::SVCB] [Endpoint] in the Async stream from [Self::resolve_svcb_endpoints]
     pub async fn resolve_svcb_endpoint(
         &self,
         qname: &str,
-    ) -> Result<Endpoint, CouldNotResolveEndpoint> {
-        let stream = self.resolve_https_endpoints(qname);
+    ) -> Result<Endpoint, CouldNotResolveEndpoint> { panic!("STUB: not implemented") }
 
-        pin!(stream);
-
-        match stream.next().await {
-            Some(endpoint) => Ok(endpoint),
-            None => Err(CouldNotResolveEndpoint),
-        }
-    }
-
-    /// Returns an async stream of either [HTTPS][crate::dns::rdata::RData::HTTPS] or [SVCB][crate::dns::rdata::RData::SVCB] [Endpoint]s
     pub fn resolve_endpoints<'a>(
         &'a self,
         qname: &'a str,
@@ -73,7 +43,6 @@ impl crate::Client {
             let mut depth = 0;
             let mut stack: Vec<Endpoint> = Vec::new();
 
-            // Initialize the stack with endpoints from the starting domain.
             if let Ok(tld) = PublicKey::try_from(qname) {
                 if let Ok(signed_packet) = self.resolve(&tld, ResolvePolicy::CacheFirst).await {
                     depth += 1;
@@ -84,7 +53,6 @@ impl crate::Client {
             while let Some(next) = stack.pop() {
                 let current = next.target();
 
-                // Attempt to resolve the domain as a public key.
                 match PublicKey::try_from(current) {
                     Ok(tld) => match self.resolve(&tld, ResolvePolicy::CacheFirst).await {
                         Ok(signed_packet) if depth < self.max_recursion_depth => {
@@ -98,9 +66,9 @@ impl crate::Client {
 
                             stack.extend(endpoints);
                         }
-                        _ => break, // Stop on resolution failure or recursion depth exceeded.
+                        _ => break, 
                     },
-                    // Yield if the domain is not pointing to another Pkarr TLD domain.
+                    
                     Err(_) => co.yield_(next).await,
                 }
             }
@@ -109,15 +77,13 @@ impl crate::Client {
 }
 
 #[derive(Debug)]
-/// pkarr could not resolve endpoint
+
 pub struct CouldNotResolveEndpoint;
 
 impl std::error::Error for CouldNotResolveEndpoint {}
 
 impl std::fmt::Display for CouldNotResolveEndpoint {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "pkarr could not resolve endpoint")
-    }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { panic!("STUB: not implemented") }
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -191,9 +157,6 @@ mod tests {
         })
     }
 
-    /// depth of (3): A -> B -> C
-    /// branch of (2): A -> B0,  A ->  B1
-    /// domain, ips, and port are all at the end (C, or B1)
     fn generate(
         client: &Client,
         depth: u8,

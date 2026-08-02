@@ -6,11 +6,6 @@ use crate::SignedPacket;
 
 use super::CacheContext;
 
-/// Accumulates backend resolve responses, applies optional cache-first
-/// constraints, and selects the backend result.
-///
-/// Expired packets above the cached floor remain fallback cache candidates,
-/// while fresh packets are tracked separately for cache-first completion.
 #[derive(Default)]
 pub(super) struct ResolveResultAccumulator<'a> {
     cache_context: Option<CacheContext<'a>>,
@@ -22,148 +17,19 @@ pub(super) struct ResolveResultAccumulator<'a> {
 }
 
 impl<'a> ResolveResultAccumulator<'a> {
-    /// Creates an accumulator with optional cache-first constraints.
-    pub(super) fn new(cache_context: Option<CacheContext<'a>>) -> Self {
-        Self {
-            cache_context,
-            ..Self::default()
-        }
-    }
+    
+    pub(super) fn new(cache_context: Option<CacheContext<'a>>) -> Self { panic!("STUB: not implemented") }
 
-    /// Tracks one backend response and returns whether that response may
-    /// complete resolution under the configured cache-first constraints.
-    ///
-    /// Packets above the cached floor are kept by [`SignedPacket`] freshness
-    /// ordering, including expired packets retained as cache-update fallbacks.
-    /// Fresh cache-first responses are tracked separately so a newer expired
-    /// packet cannot hide an acceptable fresh packet. When packets are
-    /// identical, the observation with the newest [`SignedPacket::last_seen`]
-    /// is retained. `NotFound` and floor-covered responses are counted as empty,
-    /// while other errors are counted by kind. Invalid signed-packet sequence
-    /// numbers above the floor are tracked separately because a newer invalid
-    /// DHT mutable item must outrank an older valid packet.
-    pub(super) fn record_result(&mut self, result: Result<SignedPacket, ResolveError>) -> bool {
-        match result {
-            Ok(packet)
-                if self
-                    .cache_context
-                    .is_some_and(|context| context.packet_is_below_floor(&packet)) =>
-            {
-                self.empty_responses += 1;
-                false
-            }
-            Ok(packet) => {
-                let is_acceptable = self
-                    .cache_context
-                    .is_none_or(|context| context.accepts_network_packet(&packet));
+    pub(super) fn record_result(&mut self, result: Result<SignedPacket, ResolveError>) -> bool { panic!("STUB: not implemented") }
 
-                if is_acceptable && self.cache_context.is_some() {
-                    self.fresh_candidate = Some(most_recent_packet(
-                        self.fresh_candidate.take(),
-                        packet.clone(),
-                    ));
-                }
-
-                self.most_recent = Some(most_recent_packet(self.most_recent.take(), packet));
-                is_acceptable
-            }
-            Err(ResolveError::NotFound) => {
-                self.empty_responses += 1;
-                false
-            }
-            Err(ResolveError::InvalidSignedPacket { seq }) => {
-                if self
-                    .cache_context
-                    .is_some_and(|context| context.invalid_seq_is_covered(seq))
-                {
-                    self.empty_responses += 1;
-                    return false;
-                }
-                self.highest_invalid_signed_packet_seq = Some(
-                    self.highest_invalid_signed_packet_seq
-                        .unwrap_or(seq)
-                        .max(seq),
-                );
-                false
-            }
-            Err(error) => {
-                *self.errors.entry(error).or_default() += 1;
-                false
-            }
-        }
-    }
-
-    /// Converts all recorded responses into the selected packet or resolve error.
-    ///
-    /// A fresh cache-first candidate is preferred over expired packets retained
-    /// as cache-update fallbacks. A newer invalid mutable-item sequence outranks
-    /// the selected valid packet. With cache-first constraints, an expired
-    /// packet may be returned when no fresh candidate exists so the client can
-    /// update its cache before returning [`ResolveError::NotFound`] to its caller.
-    /// If every usable response was empty or covered by the floor, returns
-    /// [`ResolveError::NotFound`].
-    pub(super) fn into_result(self) -> Result<SignedPacket, ResolveError> {
-        let packet = self.fresh_candidate.or(self.most_recent);
-
-        match (self.highest_invalid_signed_packet_seq, packet) {
-            (None, Some(packet)) => Ok(packet),
-            (Some(seq), Some(packet)) if packet.timestamp().as_u64() as i64 >= seq => Ok(packet),
-            (Some(seq), _) => Err(ResolveError::InvalidSignedPacket { seq }),
-            (None, None) => {
-                if self.empty_responses > 0 {
-                    Err(ResolveError::NotFound)
-                } else {
-                    Err(most_common_error(self.errors))
-                }
-            }
-        }
-    }
+    pub(super) fn into_result(self) -> Result<SignedPacket, ResolveError> { panic!("STUB: not implemented") }
 }
 
-fn most_common_error(error_counts: HashMap<ResolveError, usize>) -> ResolveError {
-    error_counts
-        .into_iter()
-        .max_by(|(left_error, left_count), (right_error, right_count)| {
-            left_count
-                .cmp(right_count)
-                .then_with(|| compare_errors(left_error, right_error))
-        })
-        .map_or(ResolveError::UnexpectedResponses, |(error, _)| error)
-}
+fn most_common_error(error_counts: HashMap<ResolveError, usize>) -> ResolveError { panic!("STUB: not implemented") }
 
-fn compare_errors(left: &ResolveError, right: &ResolveError) -> Ordering {
-    let priority = |error: &ResolveError| match error {
-        ResolveError::UnexpectedResponses => 0,
-        ResolveError::NoResponses => 1,
-        ResolveError::NoDhtNodesQueried => 2,
-        ResolveError::NoUsableResponses => 3,
-        ResolveError::NotFound => 4,
-        ResolveError::InvalidSignedPacket { .. } => 5,
-    };
+fn compare_errors(left: &ResolveError, right: &ResolveError) -> Ordering { panic!("STUB: not implemented") }
 
-    priority(left)
-        .cmp(&priority(right))
-        .then_with(|| match (left, right) {
-            (
-                ResolveError::InvalidSignedPacket { seq: left_seq },
-                ResolveError::InvalidSignedPacket { seq: right_seq },
-            ) => left_seq.cmp(right_seq),
-            _ => Ordering::Equal,
-        })
-}
-
-fn most_recent_packet(most_recent: Option<SignedPacket>, packet: SignedPacket) -> SignedPacket {
-    match most_recent {
-        Some(most_recent)
-            if most_recent.more_recent_than(&packet)
-                || (most_recent.is_same_as(&packet)
-                    && most_recent.last_seen() > packet.last_seen()) =>
-        {
-            most_recent
-        }
-        _ => packet,
-    }
-}
+fn most_recent_packet(most_recent: Option<SignedPacket>, packet: SignedPacket) -> SignedPacket { panic!("STUB: not implemented") }
 
 #[cfg(test)]
 mod tests {

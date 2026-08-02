@@ -1,4 +1,3 @@
-//! Single-relay HTTP client.
 
 use bytes::Bytes;
 use ntimestamp::Timestamp;
@@ -23,7 +22,6 @@ macro_rules! debug {
     };
 }
 
-/// Single-relay HTTP client.
 #[derive(Clone, Debug)]
 pub struct RelayClient {
     base_url: Url,
@@ -32,359 +30,110 @@ pub struct RelayClient {
 }
 
 impl RelayClient {
-    /// Build a client for one relay endpoint using a [`reqwest::Client`].
-    ///
-    /// The timeout is applied to each relay request individually. This
-    /// keeps timeout behavior available on WASM targets, where reqwest does not
-    /// expose client-wide timeout configuration.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if `base_url` is not a valid relay base URL.
-    pub fn new(base_url: Url, client: Client, timeout: Duration) -> Result<Self, RelayError> {
-        if base_url.cannot_be_a_base() {
-            return Err(RelayError::Build(format!(
-                "Invalid base url of a relay: `{base_url}`"
-            )));
-        }
+    
+    pub fn new(base_url: Url, client: Client, timeout: Duration) -> Result<Self, RelayError> { panic!("STUB: not implemented") }
 
-        Ok(Self {
-            base_url,
-            client,
-            timeout,
-        })
-    }
+    pub fn base_url(&self) -> &Url { panic!("STUB: not implemented") }
 
-    /// Return this client's relay base URL.
-    pub fn base_url(&self) -> &Url {
-        &self.base_url
-    }
+    pub async fn publish(&self, packet: &SignedPacket) -> Result<StoredNodeCount, RelayError> { panic!("STUB: not implemented") }
 
-    /// Publish a [`SignedPacket`] to this relay.
-    ///
-    /// # Returns
-    ///
-    /// Returns a [`StoredNodeCount`] with the number of DHT nodes that
-    /// acknowledged storing the packet. Older relays that do not return this
-    /// count are treated as if one DHT node acknowledged storing the packet.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the relay request fails, the relay returns a
-    /// non-success status, the request times out, or the relay returns a
-    /// malformed stored-node count header.
-    pub async fn publish(&self, packet: &SignedPacket) -> Result<StoredNodeCount, RelayError> {
-        let url = self.build_url(&packet.public_key(), None);
-
-        let response = self
-            .client
-            .put(url.clone())
-            .timeout(self.timeout)
-            .body(packet.to_relay_payload())
-            .send()
-            .await
-            .map_err(RelayError::from_reqwest)?;
-        let status = response.status();
-
-        if status.is_success() {
-            let stored_on = extract_dht_stored_nodes(&response)?;
-            debug!("Successfully published to {url}");
-            return Ok(stored_on);
-        }
-
-        let text = response.text().await.unwrap_or_default();
-        debug!("Got error response for PUT {url} {status} {text}");
-
-        Err(RelayError::from_status(status))
-    }
-
-    /// Resolve a [`SignedPacket`] from this relay.
-    ///
-    /// [`ResolvePolicy::NetworkOnly`] bypasses HTTP caches on the initial
-    /// request so the relay queries current DHT network state.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the relay request fails, the response body is too
-    /// large, the relay has no matching packet, the returned relay payload does
-    /// not verify, or the relay reports a newer DHT mutable item that is not a
-    /// valid signed packet.
     pub async fn resolve(
         &self,
         key: &PublicKey,
         policy: ResolvePolicy,
         newer_than: Option<Timestamp>,
-    ) -> Result<SignedPacket, RelayError> {
-        let url = self.build_url(key, Some(policy));
-        let bypass_cache = policy == ResolvePolicy::NetworkOnly;
-
-        let mut response = self
-            .send_resolve_request(&url, bypass_cache, newer_than)
-            .await?;
-
-        // A stale HTTP cache can produce impossible 304 responses or empty
-        // successful responses. Retry once with cache bypass headers.
-        if should_retry_with_cache_bypass(&response, newer_than.as_ref()) {
-            response = self.send_resolve_request(&url, true, newer_than).await?;
-        }
-
-        let status = response.status();
-        if status == StatusCode::NOT_FOUND {
-            if let Some(seq) = extract_invalid_signed_packet_seq(&response)? {
-                if invalid_seq_is_not_newer_than_request(seq, newer_than.as_ref()) {
-                    return Err(RelayError::NotFound);
-                }
-
-                return Err(RelayError::InvalidSignedPacketSeq { seq });
-            }
-
-            return Err(RelayError::NotFound);
-        }
-
-        if status == StatusCode::NOT_MODIFIED {
-            return Err(RelayError::NotFound);
-        }
-
-        if status.is_client_error() || status.is_server_error() {
-            let text = response.text().await.unwrap_or_default();
-            debug!("Got error response for GET {url} {status} {text}");
-
-            return Err(RelayError::from_status(status));
-        }
-
-        let last_seen = extract_memento_datetime(&response);
-        let payload = read_body_with_limit(response, SignedPacket::MAX_BYTES as usize).await?;
-
-        let mut signed_packet = SignedPacket::from_relay_payload(key, &payload)
-            .map_err(RelayError::InvalidSignedPacket)?;
-
-        if let Some(last_seen) = last_seen {
-            signed_packet.set_last_seen(&last_seen);
-        }
-
-        if newer_than.is_some_and(|newer_than| signed_packet.timestamp() <= newer_than) {
-            return Err(RelayError::NotFound);
-        }
-
-        Ok(signed_packet)
-    }
+    ) -> Result<SignedPacket, RelayError> { panic!("STUB: not implemented") }
 
     async fn send_resolve_request(
         &self,
         url: &Url,
         bypass_cache: bool,
         newer_than: Option<Timestamp>,
-    ) -> Result<Response, RelayError> {
-        let mut request = self.client.get(url.clone()).timeout(self.timeout);
+    ) -> Result<Response, RelayError> { panic!("STUB: not implemented") }
 
-        if bypass_cache {
-            request = request.header(header::CACHE_CONTROL, CACHE_BYPASS);
-        }
-
-        if let Some(newer_than) = newer_than {
-            request = request.header(header::IF_MODIFIED_SINCE, newer_than.format_http_date());
-        }
-
-        request.send().await.map_err(RelayError::from_reqwest)
-    }
-
-    fn build_url(&self, public_key: &PublicKey, policy: Option<ResolvePolicy>) -> Url {
-        let mut url = self.base_url.clone();
-
-        {
-            let mut segments = url
-                .path_segments_mut()
-                .expect("relay URL cannot be a base URL");
-
-            segments.push(&public_key.to_string());
-        }
-
-        if let Some(policy) = policy {
-            url.query_pairs_mut().append_pair("policy", policy.as_str());
-        }
-
-        url
-    }
+    fn build_url(&self, public_key: &PublicKey, policy: Option<ResolvePolicy>) -> Url { panic!("STUB: not implemented") }
 }
 
-/// Relay-client error.
 #[derive(thiserror::Error, Debug)]
 pub enum RelayError {
-    /// Failed to build the relay client.
+    
     #[error("failed to build relay client: {0}")]
     Build(String),
 
-    /// Relay request timed out.
     #[error("relay request timed out")]
     Timeout,
 
-    /// Relay request failed.
     #[error("relay request failed: {0}")]
     Request(reqwest::Error),
 
-    /// Relay response body exceeded the maximum accepted size.
     #[error("relay response body is larger than {limit} bytes")]
     BodyTooLarge {
-        /// Maximum accepted size.
+        
         limit: usize,
     },
 
-    /// Relay returned an invalid signed packet payload.
     #[error("relay returned an invalid signed packet: {0}")]
     InvalidSignedPacket(crate::errors::SignedPacketVerifyError),
 
-    /// Relay returned a malformed invalid-signed-packet sequence header.
     #[error("relay returned a malformed Pkarr-Invalid-Signed-Packet-Seq header")]
     InvalidSignedPacketSeqHeader,
 
-    /// Relay returned a malformed DHT stored nodes header.
     #[error("relay returned a malformed Pkarr-Dht-Stored-Nodes header")]
     InvalidDhtStoredNodesHeader,
 
-    /// Relay request contained an invalid header.
     #[error("relay request contained an invalid header: {0}")]
     InvalidHeader(header::InvalidHeaderValue),
 
-    /// Relay returned bad request.
     #[error("relay returned bad request")]
     BadRequest,
 
-    /// Relay has a more recent signed packet.
     #[error("relay has a more recent signed packet")]
     NotMostRecent,
 
-    /// Relay could not complete a DHT query.
     #[error("relay DHT query is unavailable")]
     DhtUnavailable,
 
-    /// Relay returned an unexpected status code.
     #[error("relay returned unexpected status code {0}")]
     UnexpectedStatus(StatusCode),
 
-    /// Relay reported a newer DHT mutable item that is not a valid signed packet.
     #[error(
         "relay reported a newer DHT mutable item at seq {seq} that is not a valid signed packet"
     )]
     InvalidSignedPacketSeq {
-        /// Mutable item sequence number.
+        
         seq: i64,
     },
 
-    /// Relay found no signed packet.
     #[error("relay found no signed packet")]
     NotFound,
 }
 
 impl RelayError {
-    fn from_reqwest(error: reqwest::Error) -> Self {
-        if error.is_timeout() {
-            Self::Timeout
-        } else if let Some(status) = error.status() {
-            Self::from_status(status)
-        } else {
-            Self::Request(error)
-        }
-    }
+    fn from_reqwest(error: reqwest::Error) -> Self { panic!("STUB: not implemented") }
 
-    fn from_status(status: StatusCode) -> Self {
-        match status {
-            StatusCode::BAD_REQUEST => Self::BadRequest,
-            StatusCode::CONFLICT | StatusCode::PRECONDITION_REQUIRED => Self::NotMostRecent,
-            StatusCode::SERVICE_UNAVAILABLE => Self::DhtUnavailable,
-            status => Self::UnexpectedStatus(status),
-        }
-    }
+    fn from_status(status: StatusCode) -> Self { panic!("STUB: not implemented") }
 }
 
-fn extract_memento_datetime(response: &Response) -> Option<Timestamp> {
-    response
-        .headers()
-        .get(MEMENTO_DATETIME)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| Timestamp::parse_http_date(value).ok())
-        .filter(|timestamp| timestamp <= &Timestamp::now())
-}
+fn extract_memento_datetime(response: &Response) -> Option<Timestamp> { panic!("STUB: not implemented") }
 
-fn extract_invalid_signed_packet_seq(response: &Response) -> Result<Option<i64>, RelayError> {
-    response
-        .headers()
-        .get(PKARR_INVALID_SIGNED_PACKET_SEQ)
-        .map(|value| {
-            value
-                .to_str()
-                .ok()
-                .and_then(|value| value.parse().ok())
-                .ok_or(RelayError::InvalidSignedPacketSeqHeader)
-        })
-        .transpose()
-}
+fn extract_invalid_signed_packet_seq(response: &Response) -> Result<Option<i64>, RelayError> { panic!("STUB: not implemented") }
 
-fn extract_dht_stored_nodes(response: &Response) -> Result<StoredNodeCount, RelayError> {
-    let Some(value) = response.headers().get(PKARR_DHT_STORED_NODES) else {
-        return Ok(1);
-    };
+fn extract_dht_stored_nodes(response: &Response) -> Result<StoredNodeCount, RelayError> { panic!("STUB: not implemented") }
 
-    value
-        .to_str()
-        .ok()
-        .and_then(|value| value.parse().ok())
-        .ok_or(RelayError::InvalidDhtStoredNodesHeader)
-}
-
-fn invalid_seq_is_not_newer_than_request(seq: i64, newer_than: Option<&Timestamp>) -> bool {
-    let Some(newer_than) = newer_than else {
-        return false;
-    };
-
-    seq >= 0 && seq as u64 <= newer_than.as_u64()
-}
+fn invalid_seq_is_not_newer_than_request(seq: i64, newer_than: Option<&Timestamp>) -> bool { panic!("STUB: not implemented") }
 
 fn should_retry_with_cache_bypass(
     response: &Response,
     if_modified_since: Option<&Timestamp>,
-) -> bool {
-    let status = response.status();
-    let unexpected_not_modified = status == StatusCode::NOT_MODIFIED && if_modified_since.is_none();
-    let empty_success = status.is_success() && response.content_length().unwrap_or_default() == 0;
-
-    unexpected_not_modified || empty_success
-}
+) -> bool { panic!("STUB: not implemented") }
 
 #[cfg(not(target_arch = "wasm32"))]
-async fn read_body_with_limit(mut response: Response, limit: usize) -> Result<Bytes, RelayError> {
-    reject_known_too_large(response.content_length(), limit)?;
-
-    let mut payload = bytes::BytesMut::with_capacity(limit);
-
-    while let Some(chunk) = response.chunk().await.map_err(RelayError::from_reqwest)? {
-        if payload.len() + chunk.len() > limit {
-            return Err(RelayError::BodyTooLarge { limit });
-        }
-
-        payload.extend_from_slice(&chunk);
-    }
-
-    Ok(payload.freeze())
-}
+async fn read_body_with_limit(mut response: Response, limit: usize) -> Result<Bytes, RelayError> { panic!("STUB: not implemented") }
 
 #[cfg(target_arch = "wasm32")]
-async fn read_body_with_limit(response: Response, limit: usize) -> Result<Bytes, RelayError> {
-    reject_known_too_large(response.content_length(), limit)?;
+async fn read_body_with_limit(response: Response, limit: usize) -> Result<Bytes, RelayError> { panic!("STUB: not implemented") }
 
-    let payload = response.bytes().await.map_err(RelayError::from_reqwest)?;
-
-    if payload.len() > limit {
-        return Err(RelayError::BodyTooLarge { limit });
-    }
-    Ok(payload)
-}
-
-fn reject_known_too_large(content_length: Option<u64>, limit: usize) -> Result<(), RelayError> {
-    match content_length {
-        Some(length) if length > limit as u64 => Err(RelayError::BodyTooLarge { limit }),
-        _ => Ok(()),
-    }
-}
+fn reject_known_too_large(content_length: Option<u64>, limit: usize) -> Result<(), RelayError> { panic!("STUB: not implemented") }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
@@ -965,9 +714,6 @@ mod tests {
         assert!(matches!(error, RelayError::NotFound));
     }
 
-    // We test that the client can work with HTTPS endpoints; however, this does
-    // not guarantee that it will work in a release build because, in tests, we
-    // also have dev dependencies.
     #[tokio::test]
     async fn client_works_with_https() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

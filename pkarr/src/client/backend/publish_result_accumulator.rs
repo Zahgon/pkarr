@@ -4,7 +4,6 @@ use std::collections::HashMap;
 use crate::client::PublishError;
 use crate::StoredNodeCount;
 
-/// Accumulates backend publish responses and selects the result returned to the client.
 #[derive(Default)]
 pub(super) struct PublishResultAccumulator {
     success_count: usize,
@@ -13,86 +12,17 @@ pub(super) struct PublishResultAccumulator {
 }
 
 impl PublishResultAccumulator {
-    /// Tracks one backend response.
-    ///
-    /// Successful publishes contribute to the maximum stored-node count returned
-    /// to callers. Errors are counted by exact value so the final result can
-    /// prefer blocking concurrency errors or otherwise return the most common
-    /// error.
-    pub(super) fn record_result(&mut self, result: Result<StoredNodeCount, PublishError>) {
-        match result {
-            Ok(stored_nodes) => {
-                self.success_count += 1;
-                self.max_stored_nodes = self.max_stored_nodes.max(stored_nodes);
-            }
-            Err(error) => *self.error_counts.entry(error).or_default() += 1,
-        }
-    }
+    
+    pub(super) fn record_result(&mut self, result: Result<StoredNodeCount, PublishError>) { panic!("STUB: not implemented") }
 
-    /// Converts all recorded backend responses into the publish result returned to callers.
-    ///
-    /// A concurrency conflict blocks success when the number of conflicting
-    /// responses is at least the number of successful responses. Otherwise, any
-    /// success wins and returns the maximum stored-node count. Without a success,
-    /// the most common error is returned, with more specific error categories
-    /// preferred when counts tie.
-    pub(super) fn into_result(self) -> Result<StoredNodeCount, PublishError> {
-        if self.has_conflict_quorum() {
-            return Err(PublishError::NotMostRecent);
-        }
+    pub(super) fn into_result(self) -> Result<StoredNodeCount, PublishError> { panic!("STUB: not implemented") }
 
-        if self.success_count > 0 {
-            return Ok(self.max_stored_nodes);
-        }
-
-        Err(most_common_error(self.error_counts))
-    }
-
-    fn has_conflict_quorum(&self) -> bool {
-        self.error_counts
-            .get(&PublishError::NotMostRecent)
-            .is_some_and(|count| *count >= self.success_count)
-    }
+    fn has_conflict_quorum(&self) -> bool { panic!("STUB: not implemented") }
 }
 
-fn most_common_error(error_counts: HashMap<PublishError, usize>) -> PublishError {
-    error_counts
-        .into_iter()
-        .max_by(|(left_error, left_count), (right_error, right_count)| {
-            left_count
-                .cmp(right_count)
-                .then_with(|| compare_errors(left_error, right_error))
-        })
-        .map_or(PublishError::UnexpectedResponses, |(error, _)| error)
-}
+fn most_common_error(error_counts: HashMap<PublishError, usize>) -> PublishError { panic!("STUB: not implemented") }
 
-fn compare_errors(left: &PublishError, right: &PublishError) -> Ordering {
-    let priority = |error: &PublishError| match error {
-        PublishError::UnexpectedResponses => 0,
-        PublishError::NoResponses => 1,
-        PublishError::NoDhtNodesQueried => 2,
-        PublishError::Rejected { .. } => 3,
-        PublishError::NotMostRecent => 4,
-    };
-
-    priority(left)
-        .cmp(&priority(right))
-        .then_with(|| match (left, right) {
-            (
-                PublishError::Rejected {
-                    code: left_code,
-                    description: left_description,
-                },
-                PublishError::Rejected {
-                    code: right_code,
-                    description: right_description,
-                },
-            ) => left_code
-                .cmp(right_code)
-                .then_with(|| left_description.cmp(right_description)),
-            _ => Ordering::Equal,
-        })
-}
+fn compare_errors(left: &PublishError, right: &PublishError) -> Ordering { panic!("STUB: not implemented") }
 
 #[cfg(test)]
 mod tests {

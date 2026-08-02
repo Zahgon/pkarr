@@ -25,28 +25,7 @@ struct RelayResolveOptions<'a> {
 }
 
 impl<'a> From<BackendResolvePolicy<'a>> for RelayResolveOptions<'a> {
-    fn from(policy: BackendResolvePolicy<'a>) -> Self {
-        match policy {
-            BackendResolvePolicy::CacheOnly => Self {
-                relay_policy: ResolvePolicy::CacheOnly,
-                cache_context: None,
-                request_lower_bound: None,
-                complete_on_first_acceptable: true,
-            },
-            BackendResolvePolicy::CacheFirst(context) => Self {
-                relay_policy: ResolvePolicy::CacheFirst,
-                cache_context: Some(context),
-                request_lower_bound: context.relay_request_lower_bound(),
-                complete_on_first_acceptable: true,
-            },
-            BackendResolvePolicy::NetworkOnly => Self {
-                relay_policy: ResolvePolicy::NetworkOnly,
-                cache_context: None,
-                request_lower_bound: None,
-                complete_on_first_acceptable: false,
-            },
-        }
-    }
+    fn from(policy: BackendResolvePolicy<'a>) -> Self { panic!("STUB: not implemented") }
 }
 
 impl RelayBackend {
@@ -54,57 +33,16 @@ impl RelayBackend {
         relays: Vec<Url>,
         timeout: Duration,
         client: Option<reqwest::Client>,
-    ) -> Result<Self, RelayError> {
-        let client = match client {
-            Some(client) => client,
-            None => reqwest::Client::builder()
-                .build()
-                .map_err(|e| RelayError::Build(e.to_string()))?,
-        };
-        let relays = relays
-            .into_iter()
-            .map(|url| RelayClient::new(url, client.clone(), timeout))
-            .collect::<Result<Vec<_>, _>>()?;
-
-        Ok(Self { relays })
-    }
+    ) -> Result<Self, RelayError> { panic!("STUB: not implemented") }
 
     pub(super) async fn publish(
         &self,
         packet: &SignedPacket,
-    ) -> Result<StoredNodeCount, PublishError> {
-        let mut requests: FuturesUnorderedBounded<_> = self
-            .relays
-            .iter()
-            .map(|relay| relay.publish(packet))
-            .collect();
-
-        let mut accumulator = PublishResultAccumulator::default();
-        while let Some(result) = requests.next().await {
-            accumulator.record_result(result.map_err(Into::into));
-        }
-        accumulator.into_result()
-    }
+    ) -> Result<StoredNodeCount, PublishError> { panic!("STUB: not implemented") }
 
     pub(super) async fn resolve(
         &self,
         key: &PublicKey,
         policy: BackendResolvePolicy<'_>,
-    ) -> Result<SignedPacket, ResolveError> {
-        let options = RelayResolveOptions::from(policy);
-        let mut requests: FuturesUnorderedBounded<_> = self
-            .relays
-            .iter()
-            .map(|relay| relay.resolve(key, options.relay_policy, options.request_lower_bound))
-            .collect();
-
-        let mut accumulator = ResolveResultAccumulator::new(options.cache_context);
-        while let Some(result) = requests.next().await {
-            let acceptable = accumulator.record_result(result.map_err(Into::into));
-            if acceptable && options.complete_on_first_acceptable {
-                break;
-            }
-        }
-        accumulator.into_result()
-    }
+    ) -> Result<SignedPacket, ResolveError> { panic!("STUB: not implemented") }
 }

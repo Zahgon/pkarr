@@ -1,143 +1,95 @@
 #[cfg(relays)]
 use crate::relay_client::RelayError;
 
-/// Errors that can occur while building a [`super::Client`].
 #[derive(thiserror::Error, Debug)]
 pub enum BuildError {
-    /// Client configured without DHT client or relays.
+    
     #[error("client configured without DHT client or relays")]
     NoNetwork,
 
     #[cfg(dht)]
-    /// Failed to build the DHT client.
+    
     #[error("failed to build the DHT client: {0}")]
     DhtBuildError(std::io::Error),
 
     #[cfg(relays)]
-    /// Passed an empty list of relays.
+    
     #[error("passed an empty list of relays")]
     EmptyListOfRelays,
 
     #[cfg(relays)]
-    /// Failed to build the relay backend.
+    
     #[error("failed to build the relays client: {0}")]
     RelayBuildError(RelayError),
 }
 
-/// Errors that can occur while publishing a [`crate::SignedPacket`].
 #[derive(thiserror::Error, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum PublishError {
-    /// DHT publish had no candidate nodes to query.
+    
     #[error("DHT publish queried no nodes")]
     NoDhtNodesQueried,
 
-    /// No DHT node or relay produced a response for the publish query.
     #[error("publish query received no responses")]
     NoResponses,
 
-    /// DHT publish query was rejected with an explicit error response.
     #[error("DHT publish query was rejected with code: {code}, description: {description}")]
     Rejected {
-        /// Error response code.
+        
         code: i32,
-        /// Error response description.
+        
         description: String,
     },
 
-    /// Found a more recent [`crate::SignedPacket`].
     #[error("found a more recent SignedPacket")]
     NotMostRecent,
 
-    /// All responses were unexpected; check debug logs.
     #[error("all responses were unexpected, check debug logs")]
     UnexpectedResponses,
 }
 
-/// Errors that can occur while resolving a [`crate::SignedPacket`].
 #[derive(thiserror::Error, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ResolveError {
-    /// DHT resolve queried no nodes.
+    
     #[error("DHT resolve queried no nodes")]
     NoDhtNodesQueried,
 
-    /// No DHT node or relay produced a response for the resolve query.
     #[error("resolve query received no responses")]
     NoResponses,
 
-    /// The resolve query received responses, but none were usable.
     #[error("resolve query received no usable responses")]
     NoUsableResponses,
 
-    /// No [`crate::SignedPacket`] was found for the requested [`crate::PublicKey`].
     #[error("SignedPacket was not found")]
     NotFound,
 
-    /// The network found a newer mutable item that is not a valid signed packet.
     #[error("mutable item at seq {seq} is not a valid signed packet")]
     InvalidSignedPacket {
-        /// Mutable item sequence number.
+        
         seq: i64,
     },
 
-    /// All responses were unexpected; check debug logs.
     #[error("all responses were unexpected, check debug logs")]
     UnexpectedResponses,
 }
 
 #[cfg(dht)]
 impl From<crate::dht::PublishError> for PublishError {
-    fn from(value: crate::dht::PublishError) -> Self {
-        match value {
-            crate::dht::PublishError::Timeout => PublishError::NoResponses,
-            crate::dht::PublishError::NoClosestNodes => PublishError::NoDhtNodesQueried,
-            crate::dht::PublishError::ErrorResponse { code, description } => {
-                PublishError::Rejected { code, description }
-            }
-            crate::dht::PublishError::NotMostRecent => PublishError::NotMostRecent,
-        }
-    }
+    fn from(value: crate::dht::PublishError) -> Self { panic!("STUB: not implemented") }
 }
 
 #[cfg(relays)]
 impl From<RelayError> for PublishError {
-    fn from(value: RelayError) -> Self {
-        match value {
-            RelayError::Timeout | RelayError::Request(_) | RelayError::DhtUnavailable => {
-                PublishError::NoResponses
-            }
-            RelayError::NotMostRecent => PublishError::NotMostRecent,
-            _ => PublishError::UnexpectedResponses,
-        }
-    }
+    fn from(value: RelayError) -> Self { panic!("STUB: not implemented") }
 }
 
 #[cfg(dht)]
 impl From<crate::dht::ResolveError> for ResolveError {
-    fn from(value: crate::dht::ResolveError) -> Self {
-        match value {
-            crate::dht::ResolveError::NoNodesQueried => ResolveError::NoDhtNodesQueried,
-            crate::dht::ResolveError::NoNodesResponded => ResolveError::NoResponses,
-            crate::dht::ResolveError::NoUsableResponses => ResolveError::NoUsableResponses,
-            crate::dht::ResolveError::InvalidSignedPacket { seq } => {
-                ResolveError::InvalidSignedPacket { seq }
-            }
-            crate::dht::ResolveError::NotFound => ResolveError::NotFound,
-        }
-    }
+    fn from(value: crate::dht::ResolveError) -> Self { panic!("STUB: not implemented") }
 }
 
 #[cfg(relays)]
 impl From<RelayError> for ResolveError {
-    fn from(value: RelayError) -> Self {
-        match value {
-            RelayError::Timeout | RelayError::Request(_) | RelayError::DhtUnavailable => {
-                ResolveError::NoResponses
-            }
-            RelayError::NotFound => ResolveError::NotFound,
-            RelayError::InvalidSignedPacketSeq { seq } => ResolveError::InvalidSignedPacket { seq },
-            _ => ResolveError::UnexpectedResponses,
-        }
-    }
+    fn from(value: RelayError) -> Self { panic!("STUB: not implemented") }
 }
 
 #[cfg(all(test, relays))]

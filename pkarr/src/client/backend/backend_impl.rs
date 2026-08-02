@@ -32,65 +32,24 @@ impl Backend {
         relays: Vec<Url>,
         request_timeout: Duration,
         reqwest_client: Option<reqwest::Client>,
-    ) -> Result<Self, BuildError> {
-        if relays.is_empty() {
-            return Err(BuildError::EmptyListOfRelays);
-        }
-        let backend = RelayBackend::new(relays, request_timeout, reqwest_client)
-            .map_err(BuildError::RelayBuildError)?;
-        Ok(Self::Relay(backend))
-    }
+    ) -> Result<Self, BuildError> { panic!("STUB: not implemented") }
 
     #[cfg(dht)]
     pub(in crate::client) fn dht(
         config: mainline::Config,
         report_policy: ReportPolicy,
-    ) -> Result<Self, BuildError> {
-        let client = DhtClient::build(config).map_err(BuildError::DhtBuildError)?;
-        Ok(Self::Dht(DhtBackend::new(client, report_policy)))
-    }
+    ) -> Result<Self, BuildError> { panic!("STUB: not implemented") }
 
-    /// Combine a DHT backend with a relay backend into a combined backend.
-    ///
-    /// Returns [`Some`] when one backend is [`Backend::Dht`] and the other is
-    /// [`Backend::Relay`], preserving both as a [`Backend::Combined`]. Returns
-    /// [`None`] for any unsupported pairing.
-    pub(in crate::client) fn checked_combine(self, other: Self) -> Option<Self> {
-        match (self, other) {
-            #[cfg(all(dht, relays))]
-            (Self::Dht(dht), Self::Relay(relay)) | (Self::Relay(relay), Self::Dht(dht)) => {
-                Some(Self::Combined(CombinedBackend::new(relay, dht)))
-            }
-            _ => None,
-        }
-    }
+    pub(in crate::client) fn checked_combine(self, other: Self) -> Option<Self> { panic!("STUB: not implemented") }
 
     pub(in crate::client) async fn publish(
         &self,
         packet: &SignedPacket,
-    ) -> Result<StoredNodeCount, PublishError> {
-        match self {
-            #[cfg(relays)]
-            Self::Relay(relay) => relay.publish(packet).await,
-            #[cfg(dht)]
-            Self::Dht(dht) => dht.publish(packet).await,
-            #[cfg(all(dht, relays))]
-            Self::Combined(combined) => combined.publish(packet).await,
-        }
-    }
+    ) -> Result<StoredNodeCount, PublishError> { panic!("STUB: not implemented") }
 
     pub(in crate::client) async fn resolve(
         &self,
         public_key: &PublicKey,
         policy: BackendResolvePolicy<'_>,
-    ) -> Result<SignedPacket, ResolveError> {
-        match self {
-            #[cfg(relays)]
-            Self::Relay(relay) => relay.resolve(public_key, policy).await,
-            #[cfg(dht)]
-            Self::Dht(dht) => dht.resolve(public_key, policy).await,
-            #[cfg(all(dht, relays))]
-            Self::Combined(combined) => combined.resolve(public_key, policy).await,
-        }
-    }
+    ) -> Result<SignedPacket, ResolveError> { panic!("STUB: not implemented") }
 }

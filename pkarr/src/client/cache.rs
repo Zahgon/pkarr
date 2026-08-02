@@ -1,4 +1,3 @@
-//! Cache trait and in-memory implementation.
 
 use dyn_clone::DynClone;
 use lru::LruCache;
@@ -8,118 +7,51 @@ use std::sync::{Arc, RwLock};
 
 use crate::SignedPacket;
 
-/// The SHA-1 hash of the [`crate::PublicKey`] used as the key in [`Cache`].
 pub type CacheKey = [u8; 20];
 
 impl From<&crate::PublicKey> for CacheKey {
-    fn from(public_key: &crate::PublicKey) -> CacheKey {
-        let mut encoded = vec![];
-
-        encoded.extend(public_key.as_bytes());
-
-        let mut hasher = sha1_smol::Sha1::new();
-        hasher.update(&encoded);
-        hasher.digest().bytes()
-    }
+    fn from(public_key: &crate::PublicKey) -> CacheKey { panic!("STUB: not implemented") }
 }
 
 impl From<crate::PublicKey> for CacheKey {
-    fn from(value: crate::PublicKey) -> Self {
-        (&value).into()
-    }
+    fn from(value: crate::PublicKey) -> Self { panic!("STUB: not implemented") }
 }
 
-/// A cache for [`SignedPacket`]s used by a Pkarr [`crate::Client`].
 pub trait Cache: Debug + Send + Sync + DynClone {
-    /// Returns the maximum number of [`SignedPacket`]s allowed in this cache.
-    fn capacity(&self) -> usize {
-        // backward compatibility
-        0
-    }
-    /// Returns the number of [`SignedPacket`]s in this cache.
+    
+    fn capacity(&self) -> usize { panic!("STUB: not implemented") }
+    
     fn len(&self) -> usize;
-    /// Returns `true` if this cache is empty.
-    fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-    /// Stores a [`SignedPacket`] in the cache.
+    
+    fn is_empty(&self) -> bool { panic!("STUB: not implemented") }
+    
     fn put(&self, key: &CacheKey, signed_packet: &SignedPacket);
-    /// Reads a [`SignedPacket`] from the cache while moving it to the head of the LRU list.
+    
     fn get(&self, key: &CacheKey) -> Option<SignedPacket>;
-    /// Reads a [`SignedPacket`] from the cache without changing the LRU list.
-    ///
-    /// Used for internal reads that are not initiated by the user directly,
-    /// such as comparing a received signed packet with an existing one.
-    ///
-    /// Persistent caches may override this method when writes are slower than reads.
-    ///
-    /// The default implementation delegates to [`Cache::get`].
-    fn get_read_only(&self, key: &CacheKey) -> Option<SignedPacket> {
-        self.get(key)
-    }
+    
+    fn get_read_only(&self, key: &CacheKey) -> Option<SignedPacket> { panic!("STUB: not implemented") }
 }
 
 dyn_clone::clone_trait_object!(Cache);
 
-/// A thread-safe wrapper around [`lru::LruCache`].
 #[derive(Debug, Clone)]
 pub struct InMemoryCache {
     inner: Arc<RwLock<LruCache<CacheKey, SignedPacket>>>,
 }
 
 impl InMemoryCache {
-    /// Creates a new LRU cache that holds at most `capacity` items.
-    pub fn new(capacity: NonZeroUsize) -> Self {
-        Self {
-            inner: Arc::new(RwLock::new(LruCache::new(capacity))),
-        }
-    }
+    
+    pub fn new(capacity: NonZeroUsize) -> Self { panic!("STUB: not implemented") }
 }
 
 impl Cache for InMemoryCache {
-    fn capacity(&self) -> usize {
-        self.inner
-            .read()
-            .expect("InMemoryCache RwLock")
-            .cap()
-            .into()
-    }
+    fn capacity(&self) -> usize { panic!("STUB: not implemented") }
 
-    fn len(&self) -> usize {
-        self.inner.read().expect("InMemoryCache RwLock").len()
-    }
+    fn len(&self) -> usize { panic!("STUB: not implemented") }
 
-    /// Stores a [`SignedPacket`] in the cache.
-    ///
-    /// If an existing packet has the same [`SignedPacket::as_bytes`] value, only
-    /// its [`SignedPacket::last_seen`] value is updated. Otherwise, the input is cloned.
-    fn put(&self, key: &CacheKey, signed_packet: &SignedPacket) {
-        let mut lock = self.inner.write().expect("InMemoryCache RwLock");
+    fn put(&self, key: &CacheKey, signed_packet: &SignedPacket) { panic!("STUB: not implemented") }
 
-        match lock.get_mut(key) {
-            Some(existing) if existing.as_bytes() == signed_packet.as_bytes() => {
-                // just refresh the last_seen
-                existing.set_last_seen(signed_packet.last_seen())
-            }
-            _ => {
-                lock.put(*key, signed_packet.clone());
-            }
-        }
-    }
+    fn get(&self, key: &CacheKey) -> Option<SignedPacket> { panic!("STUB: not implemented") }
 
-    fn get(&self, key: &CacheKey) -> Option<SignedPacket> {
-        self.inner
-            .write()
-            .expect("InMemoryCache RwLock")
-            .get(key)
-            .cloned()
-    }
-
-    fn get_read_only(&self, key: &CacheKey) -> Option<SignedPacket> {
-        self.inner
-            .read()
-            .expect("InMemoryCache RwLock")
-            .peek(key)
-            .cloned()
-    }
+    fn get_read_only(&self, key: &CacheKey) -> Option<SignedPacket> { panic!("STUB: not implemented") }
 }

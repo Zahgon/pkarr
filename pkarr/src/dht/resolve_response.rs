@@ -5,7 +5,6 @@ use crate::SignedPacket;
 
 type ResolveCompletion = Pin<Box<dyn Future<Output = ResolveOutcome> + Send + 'static>>;
 
-/// DHT resolve response with optional first packet and completion diagnostics.
 pub struct ResolveResponse {
     first: Option<SignedPacket>,
     completion: ResolveCompletion,
@@ -15,38 +14,22 @@ impl ResolveResponse {
     pub(crate) fn new(
         first: Option<SignedPacket>,
         completion: impl Future<Output = ResolveOutcome> + Send + 'static,
-    ) -> Self {
-        Self {
-            first,
-            completion: Box::pin(completion),
-        }
-    }
+    ) -> Self { panic!("STUB: not implemented") }
 
-    /// First valid signed packet returned by the DHT query.
-    pub fn first(&self) -> Option<&SignedPacket> {
-        self.first.as_ref()
-    }
+    pub fn first(&self) -> Option<&SignedPacket> { panic!("STUB: not implemented") }
 
-    /// Finish the DHT query and return the most recent value and diagnostics.
-    pub async fn complete(self) -> ResolveOutcome {
-        self.completion.await
-    }
+    pub async fn complete(self) -> ResolveOutcome { panic!("STUB: not implemented") }
 }
 
 impl fmt::Debug for ResolveResponse {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ResolveResponse")
-            .field("first", &self.first)
-            .finish_non_exhaustive()
-    }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { panic!("STUB: not implemented") }
 }
 
-/// Completed DHT resolve result.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResolveOutcome {
-    /// Most recent valid signed packet returned by the DHT query.
+    
     pub most_recent: Result<SignedPacket, ResolveError>,
-    /// Diagnostics collected from the DHT query.
+    
     pub report: ResolveReport,
 }
 

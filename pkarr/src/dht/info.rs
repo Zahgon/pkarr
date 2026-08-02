@@ -1,6 +1,5 @@
 use std::net::SocketAddrV4;
 
-/// Information about the DHT node.
 #[derive(Clone, Copy, Debug)]
 pub struct DhtInfo {
     local_addr: SocketAddrV4,
@@ -15,32 +14,13 @@ impl DhtInfo {
         public_address: Option<SocketAddrV4>,
         firewalled: bool,
         dht_size_estimate: (usize, f64),
-    ) -> Self {
-        Self {
-            local_addr,
-            public_address,
-            firewalled,
-            dht_size_estimate,
-        }
-    }
+    ) -> Self { panic!("STUB: not implemented") }
 
-    /// Local UDP IPv4 socket address that this node is listening on.
-    pub fn local_addr(&self) -> SocketAddrV4 {
-        self.local_addr
-    }
+    pub fn local_addr(&self) -> SocketAddrV4 { panic!("STUB: not implemented") }
 
-    /// Returns the best guess for this node's public address.
-    pub fn public_address(&self) -> Option<SocketAddrV4> {
-        self.public_address
-    }
+    pub fn public_address(&self) -> Option<SocketAddrV4> { panic!("STUB: not implemented") }
 
-    /// Returns true if this node is likely firewalled.
-    pub fn firewalled(&self) -> bool {
-        self.firewalled
-    }
+    pub fn firewalled(&self) -> bool { panic!("STUB: not implemented") }
 
-    /// Returns the DHT size estimate and confidence value.
-    pub fn dht_size_estimate(&self) -> (usize, f64) {
-        self.dht_size_estimate
-    }
+    pub fn dht_size_estimate(&self) -> (usize, f64) { panic!("STUB: not implemented") }
 }
